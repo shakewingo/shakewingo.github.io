@@ -87,3 +87,7 @@ The exporter reads `sources/registry.json` locally to verify provenance; the reg
 Builds use the checked-in snapshot without credentials or network access to the wiki. Updates require syncing and rebuilding; there is no live connection to Obsidian. GitHub/Yuque/Notion visibility settings are not changed. Source links use their provider’s visibility settings; the registry’s old `public` flag is not treated as the owner’s publication authorization. The Notion allowance matches the notebook’s exact source page ID, not every page in its parent Docs collection.
 
 See [implementation and publication notes](docs/knowledge-graph-plan.md).
+
+## Side Quests
+
+The home page's **Side Quests** section lists open-source issues and pull requests from `src/data/contributions.json`. The [profile repository](https://github.com/shakewingo/shakewingo) regenerates that file every Monday at 02:00 UTC; the deploy workflow runs `npm run sync:contributions` before every build and also redeploys every Monday at 03:00 UTC, so the published list follows the profile without commits here. The checked-in snapshot keeps local builds offline; run `npm run sync:contributions` to refresh it.

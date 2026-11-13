@@ -22,9 +22,43 @@ import {
 } from "lucide-react";
 import type { Quest } from "@/lib/quests";
 import { GraphPreview } from "@/components/GraphPreview";
+import contributionsSnapshot from "@/data/contributions.json";
 
 const outbound = { target: "_blank", rel: "noopener noreferrer" };
 const videoUrl = "https://www.youtube.com/watch?v=ww071PvcVqk&t=28s";
+
+type Contribution = {
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  kind: "issue" | "pr";
+  state: "open" | "closed" | "merged";
+  role: "author" | "co-author";
+  date: string;
+  fixed_by?: { number: number; url: string; role: "co-author" };
+};
+
+// Snapshot written by scripts/sync-contributions.mjs.
+const contributions = contributionsSnapshot as {
+  updated: string;
+  items: Contribution[];
+};
+
+function contributionStatus(item: Contribution) {
+  if (item.role === "co-author") return "Co-authored PR";
+  const kind = item.kind === "pr" ? "PR" : "Issue";
+  return `${kind} ${item.state}`;
+}
+
+function formatDate(date: string) {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(date));
+}
 
 function Planet() {
   const pixels = [];
@@ -140,6 +174,9 @@ export default function GameApp({ quests }: { quests: Quest[] }) {
             <a href="#quests">Quest Log</a>
             <a href="#about">About</a>
             <a href="#inventory">Inventory</a>
+            <a className="nav-wide-only" href="#side-quests">
+              Side Quests
+            </a>
           </div>
           <a
             className="nav-github"
@@ -212,14 +249,7 @@ export default function GameApp({ quests }: { quests: Quest[] }) {
                 </span>
                 <div className="post-body">
                   <div className="post-meta">
-                    <time dateTime={quest.date}>
-                      {new Intl.DateTimeFormat("en", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                        timeZone: "UTC",
-                      }).format(new Date(quest.date))}
-                    </time>
+                    <time dateTime={quest.date}>{formatDate(quest.date)}</time>
                     <span>·</span>
                     <span>
                       <Clock3 size={13} /> {quest.readingMinutes} min read
@@ -502,6 +532,61 @@ export default function GameApp({ quests }: { quests: Quest[] }) {
                 </div>
               </div>
             </article>
+          </div>
+        </section>
+
+        <section
+          id="side-quests"
+          className="side-quests-section section"
+          aria-labelledby="side-quests-title"
+        >
+          <div className="page-width">
+            <div className="section-heading">
+              <div>
+                <h2 id="side-quests-title">
+                  Side Quests<span className="heading-dot">.</span>
+                </h2>
+              </div>
+              <p>
+                Open-source issues and pull requests.
+                <br />
+                Updated {formatDate(contributions.updated)}.
+              </p>
+            </div>
+            <ul className="contribution-list">
+              {contributions.items.map((item) => (
+                <li key={item.url}>
+                  <span
+                    className={`contribution-status ${item.role === "co-author" ? "co-author" : item.state}`}
+                  >
+                    {contributionStatus(item)}
+                  </span>
+                  <div className="contribution-body">
+                    <a
+                      className="contribution-title"
+                      href={item.url}
+                      {...outbound}
+                    >
+                      <span className="contribution-repo">
+                        {item.repo} #{item.number}
+                      </span>
+                      {item.title} <ArrowUpRight size={13} />
+                    </a>
+                    {item.fixed_by && (
+                      <a
+                        className="contribution-fix"
+                        href={item.fixed_by.url}
+                        {...outbound}
+                      >
+                        Fixed by co-authored PR #{item.fixed_by.number}{" "}
+                        <ArrowUpRight size={12} />
+                      </a>
+                    )}
+                  </div>
+                  <time dateTime={item.date}>{formatDate(item.date)}</time>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       </main>

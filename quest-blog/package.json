@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --experimental-strip-types scripts/test-reading.mjs && node scripts/test-wiki.mjs",
-    "sync:wiki": "node scripts/sync-wiki.mjs"
+    "sync:wiki": "node scripts/sync-wiki.mjs",
+    "sync:contributions": "node scripts/sync-contributions.mjs"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
