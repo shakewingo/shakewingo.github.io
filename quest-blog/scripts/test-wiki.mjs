@@ -1,61 +1,63 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import { publicBooks, selectPublicNodes, rewriteNoteLinks, assertPublicSourceLinks } from "./wiki-publication-policy.mjs";
 
-const sources = publicBooks.map((book, i) => ({
-  source_id: book.sourceIds?.[0] ?? `yuque:${i}`, provider: book.provider, knowledge_base: book.id,
-  knowledge_base_name: book.registryName ?? book.name, public: false,
-}));
-sources.push({ source_id: "other", provider: "yuque", knowledge_base: "shakewin/private", knowledge_base_name: "Algorithm" });
-sources.push({ source_id: "notion", provider: "notion", knowledge_base: publicBooks[0].id, knowledge_base_name: "Algorithm" });
-sources.push({ source_id: "renamed", provider: "yuque", knowledge_base: publicBooks[0].id, knowledge_base_name: "Different book" });
-const notebook = sources.find((s) => s.provider === "notion");
-sources.push({ ...notebook, source_id: "notion:11111111-1111-1111-1111-111111111111" });
-const fixture = [
-  { id: "approved", sources: ["yuque:0", "yuque:1", "yuque:2", notebook.source_id] },
-  { id: "approved-notion", sources: [notebook.source_id] },
-  { id: "other-notion-page", sources: ["notion:11111111-1111-1111-1111-111111111111"] },
-  { id: "mixed-notion-private", sources: [notebook.source_id, "other"] },
-  { id: "mixed", sources: ["yuque:0", "other"] },
-  { id: "unknown", sources: ["yuque:0", "missing"] },
-  { id: "notion", sources: ["notion"] },
-  { id: "renamed", sources: ["renamed"] },
-  { id: "empty", sources: [] }, { id: "absent" },
-];
-const allowed = selectPublicNodes(fixture, sources);
-assert.deepEqual(allowed.map((n) => n.id), ["approved", "approved-notion"]);
-assert.deepEqual(allowed[0].knowledgeBases, publicBooks.map((b) => b.name));
-assert.throws(() => selectPublicNodes(fixture, [...sources, sources[0]]), /Duplicate/);
-const paths = new Map([["wiki/concepts/a.md", "a"], ["wiki/concepts/b.md", "b"]]);
-assert.equal(rewriteNoteLinks("[A](a.md#part) and [B](b.md)", "wiki/concepts/c.md", paths, new Set(["a"])), "[A](/garden/#a) and B");
-assert.throws(() => rewriteNoteLinks("[C](missing.md)", "wiki/concepts/c.md", paths, new Set()), /Unresolved/);
-for (const book of publicBooks.filter((book) => book.provider === "yuque"))
-  assertPublicSourceLinks(`[source](https://www.yuque.com/${book.id}/note)`);
-for (const url of [
-  "https://app.notion.com/p/388cad4fb60580748c53ff558a15beb0",
-  "https://www.notion.so/Alisas-book-388cad4fb60580748c53ff558a15beb0",
-  "https://alisa.notion.site/388cad4f-b605-8074-8c53-ff558a15beb0?view=public",
-]) assertPublicSourceLinks(url);
-for (const url of ["https://app.notion.com/p/11111111111111111111111111111111", "https://www.notion.so/note?approved=388cad4fb60580748c53ff558a15beb0", "https://www.yuque.com/shakewin/private/note", "https://www.notion.so/note", "https://alice.notion.site/note", "https://www.yuque.com/shakewin/woezs0-other/note"])
-  assert.throws(() => assertPublicSourceLinks(url), /Unapproved/);
+// Structural validation of the snapshot produced by the llm-wiki repo
+// (scripts/export_site.mjs). The publication decision itself is made there,
+// from sources/registry.json; this test only guards the artifact's shape and
+// makes sure no link to an unpublished source slipped into a note body.
 
 const data = JSON.parse(
-  await fs.readFile(
-    new URL("../src/data/llm-wiki.json", import.meta.url),
-    "utf8",
-  ),
+  await fs.readFile(new URL("../src/data/llm-wiki.json", import.meta.url), "utf8"),
 );
+
 assert.equal(data.schemaVersion, 1);
-assert.deepEqual(data.knowledgeBases, publicBooks.map((b) => b.name));
+assert.match(data.commit, /^[a-f0-9]{40}$/);
+assert.ok(!Number.isNaN(Date.parse(data.updatedAt)));
+assert.deepEqual(data.knowledgeBases, [...new Set(data.knowledgeBases)].sort());
+assert.ok(data.knowledgeBases.length > 0);
 assert.ok(data.nodes.length > 0);
-const ids = new Set(data.nodes.map((n) => n.id));
-assert.equal(ids.size, data.nodes.length);
+
+const published = new Map(
+  data.publishedSources.map((s) => [`${s.provider}:${s.pageId ?? s.knowledgeBase}`, s]),
+);
+assert.equal(published.size, data.publishedSources.length, "duplicate published source");
+assert.ok(published.size > 0);
+
+function assertPublicSourceLinks(body, noteId) {
+  for (const [raw] of body.matchAll(/https?:\/\/[^\s)>\]]+/g)) {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase();
+    const notion = ["notion.so", "notion.site", "notion.com"].some(
+      (domain) => host === domain || host.endsWith(`.${domain}`),
+    );
+    if (notion) {
+      const pageId = url.pathname.replace(/\/$/, "").split("/").pop()
+        ?.match(/(?:^|-)([a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i)?.[1]
+        .replaceAll("-", "").toLowerCase();
+      assert.ok(pageId && published.has(`notion:${pageId}`),
+        `Unapproved Notion link in ${noteId}: ${raw}`);
+    }
+    if (host === "yuque.com" || host.endsWith(".yuque.com")) {
+      const books = [...published.values()].filter((s) => s.provider === "yuque")
+        .map((s) => s.knowledgeBase);
+      assert.ok(books.some((book) => url.pathname.startsWith(`/${book}/`)),
+        `Unapproved Yuque link in ${noteId}: ${raw}`);
+    }
+  }
+}
+
+const ids = new Set();
 for (const node of data.nodes) {
   assert.match(node.id, /^[a-z0-9-]+$/);
+  assert.ok(!ids.has(node.id), `Duplicate note ${node.id}`);
+  ids.add(node.id);
+}
+for (const node of data.nodes) {
+  assert.ok(node.title.trim());
   assert.ok(node.body.trim());
   assert.ok(node.knowledgeBases.length > 0);
   assert.ok(node.knowledgeBases.every((book) => data.knowledgeBases.includes(book)));
-  assertPublicSourceLinks(node.body);
+  assertPublicSourceLinks(node.body, node.id);
   assert.ok(!/\]\([^)]*\.md(?:#|\))/.test(node.body));
   assert.ok(node.summary.trim());
   assert.ok(Number.isFinite(node.x) && node.x >= 0 && node.x <= 1200);
@@ -88,5 +90,6 @@ for (const removed of [
   assert.ok(!md.includes(removed));
 assert.ok(md.includes("LLM-Wiki"));
 console.log(
-  `Wiki snapshot passed: ${data.nodes.length} non-empty notes, ${data.edges.length} valid relationships, working internal references, approved source scope, no private registry fields.`,
+  `Wiki snapshot passed: ${data.nodes.length} non-empty notes, ${data.edges.length} valid relationships, ` +
+  `working internal references, approved source scope, no private registry fields.`,
 );

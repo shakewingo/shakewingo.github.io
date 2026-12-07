@@ -70,21 +70,22 @@ The personal section is based on `source/resume_en.pdf`. The full PDF and its co
 
 ## LLM-Wiki
 
-The `/garden/` page connects notes from four owner-approved sources: Yuque’s **Algorithm**, **Engineering**, and **ML Course**, plus Notion’s **Alisa’s LLM notebook**. It supports search, knowledge-base/type filters, Graph/List views, zoom, panning, connection focus, and linked note reading. Relations retain their direction and type. Example: `/garden/#paged-attention`.
+The `/garden/` page connects notes from the owner’s LLM wiki. It supports search, knowledge-base/type filters, Graph/List views, zoom, panning, connection focus, and linked note reading. Relations retain their direction and type. Example: `/garden/#paged-attention`.
 
-Route A is implemented with a build-time snapshot: **82 notes and 232 relationships** from commit `08034d7`. The latest publication scope replaces the earlier permission to include all notes. A note qualifies only when every source maps to an approved Yuque namespace or the specific approved Notion page in `scripts/wiki-publication-policy.mjs`. Notes combining approved sources are included. Notes with any unapproved or missing source are excluded (24 notes in this snapshot). Edges survive only when both notes qualify. This is a subset of the existing LLM-Wiki synthesis, not a complete import of every source document.
+Route A is implemented with a build-time snapshot: **91 notes and 266 relationships** from commit `a12ab41`. Visibility is decided upstream, in the wiki repo. A note is published only when every source it cites is tracked in `sources/registry.json` with scope `core` or `reference`; records with an explicit `publish: false`, or scope `excluded`, `unreviewed`, `project-evidence` or `container`, never reach the site. Notes combining published sources are included, edges survive only when both notes qualify. This site keeps no source list of its own, so its contents cannot drift from the wiki’s rule.
 
-To update from a local checkout:
+To update from a local checkout of the wiki:
 
 ```sh
+cd /path/to/llm-wiki && node scripts/export_site.mjs
 npm run sync:wiki -- --repo /absolute/path/to/llm-wiki
 npm test
 npm run build
 ```
 
-The exporter reads `sources/registry.json` locally to verify provenance; the registry is not shipped to the browser. Each exported note has knowledge-base labels. Links to included notes work within the site; references to excluded notes remain plain text within the approved note's prose. Unapproved Yuque/Notion source URLs stop the export. Frontmatter, generated Obsidian blocks, workspace settings, sync reports, and Git history are omitted.
+The export runs in the wiki repo (`scripts/export_site.mjs`) and writes `generated/site/llm-wiki.json`; `sync:wiki` copies that file into `src/data/`. The registry itself is not shipped to the browser — the snapshot carries only structural metadata about which sources are published. Links to published notes work within the site; references to unpublished notes remain plain text within the note’s prose. Yuque/Notion URLs pointing at an unpublished source stop the export. Frontmatter, generated Obsidian blocks, workspace settings, sync reports, and Git history are omitted.
 
-Builds use the checked-in snapshot without credentials or network access to the wiki. Updates require syncing and rebuilding; there is no live connection to Obsidian. GitHub/Yuque/Notion visibility settings are not changed. Source links use their provider’s visibility settings; the registry’s old `public` flag is not treated as the owner’s publication authorization. The Notion allowance matches the notebook’s exact source page ID, not every page in its parent Docs collection.
+Builds use the checked-in snapshot without credentials or network access to the wiki. Updates require syncing and rebuilding; there is no live connection to Obsidian. GitHub/Yuque/Notion visibility settings are not changed. Source links use their provider’s visibility settings; the registry’s `public` flag (provider-level sharing) is not treated as the owner’s publication authorization — scope and the explicit `publish` veto are.
 
 See [implementation and publication notes](docs/knowledge-graph-plan.md).
 

@@ -26,7 +26,7 @@
 
 ## 数据与更新
 
-快照：`src/data/llm-wiki.json`。范围策略：`scripts/wiki-publication-policy.mjs`。导出：`scripts/sync-wiki.mjs`。
+快照：`src/data/llm-wiki.json`。范围策略与导出都在 wiki 仓库（`scripts/export_site.mjs`，规则读 `sources/registry.json` 的 scope 与 `publish` 否决位）；本仓库的 `scripts/sync-wiki.mjs` 只负责把成品拷进来。
 
 ```sh
 npm run sync:wiki -- --repo /absolute/path/to/llm-wiki
