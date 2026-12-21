@@ -21,7 +21,7 @@ npm test
 npm run build
 ```
 
-`npm test` checks MDX metadata exclusion, reading-time estimates, and English/Chinese summary truncation. Node 22 may print an experimental type-stripping warning. The production build also checks TypeScript and exports the site to `out/`.
+`npm test` checks MDX metadata exclusion, reading-time estimates, English/Chinese summary truncation, every post's front matter and translation links, and the Obsidian import and platform export. Node 22 may print an experimental type-stripping warning. The production build also checks TypeScript and exports the site to `out/`.
 
 ```sh
 python3 -m http.server 3000 --directory out
@@ -29,38 +29,30 @@ python3 -m http.server 3000 --directory out
 
 The repository's existing `.github/workflows/deploy.yml` publishes `quest-blog/out` when changes are pushed to `master`. Local edits and builds do not publish anything by themselves.
 
-## Add an article
+## Write a post
 
-Create `src/app/quests/<slug>/page.mdx`; use a lowercase hyphenated slug. Start with:
+Posts are bilingual. Each one is a folder, `content/posts/<slug>/`, holding `en.mdx`, `zh.mdx` or both, and is served at `/en/posts/<slug>/` and `/zh/posts/<slug>/`. A language without a version of its own shows the other one with a short note. The full workflow, from an Obsidian draft to the blog, WeChat, Zhihu and X, is in [docs/WRITING.md](docs/WRITING.md) (Chinese).
 
-```mdx
-import QuestLayout from '@/components/QuestLayout'
-
-export const metadata = {
-  title: 'A useful title',
-  date: '2026-09-15',
-  summary: 'One or two sentences describing what this article actually covers.',
-}
-
-export default ({ children }) => (
-  <QuestLayout slug="your-slug" {...metadata}>
-    {children}
-  </QuestLayout>
-)
-
-## Introduction
-
-Your article starts here.
+```sh
+npm run post:import -- "/path/to/vault/note.md"   # Obsidian note -> content/posts/<slug>/<lang>.mdx
+npm run post:export -- <slug> <en|zh>             # -> exports/<slug>/<lang>/{wechat,zhihu,x}.md (git-ignored)
 ```
 
-Use the folder name in `slug`. Articles are sorted newest first. If `summary` is omitted, the first two prose paragraphs supply the card summary. Reading time is generated from prose at 220 English words or 400 CJK characters per minute (minimum one minute); metadata, code blocks, and math notation are excluded. It is a prose reading estimate, not a promise about time needed to study the equations.
+- `templates/post.mdx` is the post template; `templates/obsidian-post.md` is the same front matter for Obsidian's templates folder.
+- Front matter is YAML: `title`, `date`, `lang`, `slug`, `translation`, `tags`, `summary`, `cover`, `draft`. A draft renders under `npm run dev` only.
+- `/translate-post <slug>` in Claude Code (`../.claude/commands/translate-post.md`) writes the other-language version and keeps terms consistent with `content/glossary.md`.
+- Images go in `public/images/posts/<slug>/`, shared by both languages. `<Callout>` is available in every post; other components are imported in the MDX.
+- `/quests/<slug>/`, the address posts had before the blog was bilingual, forwards to the new one (`src/app/quests/[slug]/page.tsx`).
+
+Posts are sorted newest first. If `summary` is omitted, the first two prose paragraphs supply the card summary. Reading time is generated from prose at 220 English words or 400 CJK characters per minute (minimum one minute); front matter, code blocks, and math notation are excluded. It is a prose reading estimate, not a promise about time needed to study the equations.
 
 ## Content and design
 
 - `src/components/GameApp.tsx`: landing page, real career history, projects, and social links.
 - `src/app/globals.css`: the pixel-planet visual system and responsive styles.
 - `src/lib/reading.ts`: MDX AST-based summary and reading-time extraction.
-- `src/components/QuestLayout.tsx`: the reading page, including scrollable formulas.
+- `src/components/PostLayout.tsx`: the reading page, including the language switch and scrollable formulas.
+- `src/lib/posts.ts`, `src/lib/post-format.ts`: post loading, languages and URLs.
 - `src/app/icon.svg`: a code-native pixel planet favicon.
 - `public/images/rally-video.jpg`: thumbnail from the author's [Rally introduction](https://www.youtube.com/watch?v=ww071PvcVqk&t=28s).
 
