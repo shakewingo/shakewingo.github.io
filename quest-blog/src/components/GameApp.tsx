@@ -9,7 +9,6 @@ import {
   ArrowUpRight,
   BookOpen,
   BriefcaseBusiness,
-  Clock3,
   Github,
   GraduationCap,
   MapPin,
@@ -20,7 +19,9 @@ import {
   X,
   Youtube,
 } from "lucide-react";
-import type { Quest } from "@/lib/quests";
+import HomePostList from "@/components/HomePostList";
+import type { Lang } from "@/lib/post-format";
+import type { PostListing } from "@/lib/posts";
 import { GraphPreview } from "@/components/GraphPreview";
 import contributionsSnapshot from "@/data/contributions.json";
 
@@ -138,7 +139,11 @@ function Planet() {
   );
 }
 
-export default function GameApp({ quests }: { quests: Quest[] }) {
+export default function GameApp({
+  listings,
+}: {
+  listings: Record<Lang, PostListing>;
+}) {
   const [videoOpen, setVideoOpen] = useState(false);
   const posterRef = useRef<HTMLButtonElement>(null);
   const closeVideoRef = useRef<HTMLButtonElement>(null);
@@ -230,55 +235,7 @@ export default function GameApp({ quests }: { quests: Quest[] }) {
           className="journal-section section page-width"
           aria-labelledby="journal-title"
         >
-          <div className="section-heading">
-            <div>
-              <h2 id="journal-title">
-                Quest Log<span className="heading-dot">.</span>
-              </h2>
-            </div>
-          </div>
-          <div className="post-list">
-            {quests.map((quest, index) => (
-              <Link
-                className="post-card"
-                href={`/quests/${quest.slug}/#article-top`}
-                key={quest.slug}
-              >
-                <span className="post-index" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <div className="post-body">
-                  <div className="post-meta">
-                    <time dateTime={quest.date}>{formatDate(quest.date)}</time>
-                    <span>·</span>
-                    <span>
-                      <Clock3 size={13} /> {quest.readingMinutes} min read
-                    </span>
-                  </div>
-                  <h3>{quest.title}</h3>
-                  <p>{quest.summary}</p>
-                  <span className="read-link">
-                    Read article <ArrowRight size={15} />
-                  </span>
-                </div>
-                <div className="post-symbol" aria-hidden="true">
-                  {quest.slug === "gd-vs-ols" ? (
-                    <>
-                      <span>∇</span>
-                    </>
-                  ) : (
-                    <BookOpen size={45} />
-                  )}
-                </div>
-              </Link>
-            ))}
-            {quests.length === 0 && (
-              <p className="empty-journal">
-                No published notes yet. Explore the projects below in the
-                meantime.
-              </p>
-            )}
-          </div>
+          <HomePostList listings={listings} />
         </section>
 
         <section

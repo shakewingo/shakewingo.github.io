@@ -20,6 +20,9 @@
 # production
 /build
 
+# platform drafts written by `npm run post:export`
+/exports/
+
 # misc
 .DS_Store
 *.pem

@@ -1,21 +1,14 @@
-import QuestLayout from '@/components/QuestLayout'
-
-export const metadata = {
-  title: 'Gradient Descent vs Ordinary Least Squares',
-  date: '2024-12-01',
-  summary: 'Working through linear regression from two angles: the iterative updates of gradient descent and the normal equation for ordinary least squares, with derivations and notes on when to use each.',
-}
-
-export default ({ children }) => (
-  <QuestLayout 
-    slug="gd-vs-ols"
-    title={metadata.title} 
-    date={metadata.date} 
-    summary={metadata.summary}
-  >
-    {children}
-  </QuestLayout>
-)
+---
+title: Gradient Descent vs Ordinary Least Squares
+date: 2024-12-01
+lang: en
+slug: gd-vs-ols
+translation: /zh/posts/gd-vs-ols/
+tags: [machine-learning, linear-regression, optimization]
+summary: "Working through linear regression from two angles: the iterative updates of gradient descent and the normal equation for ordinary least squares, with derivations and notes on when to use each."
+cover:
+draft: false
+---
 
 ## Introduction
 Gradient descent is a popular method applied almost everywhere in machine learning. But back to the period 

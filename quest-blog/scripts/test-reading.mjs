@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import {
   articleProse,
   estimateReadingMinutes,
-  getArticleReadingDetails,
   readingDetailsFromSource,
 } from "../src/lib/reading.ts";
 
@@ -80,17 +79,29 @@ assert.equal(estimateReadingMinutes("中".repeat(800)), 2);
 assert.equal(estimateReadingMinutes("word ".repeat(220) + "中".repeat(400)), 2);
 assert.equal(estimateReadingMinutes(""), 1);
 
-const article = await readFile(
-  new URL("../src/app/quests/gd-vs-ols/page.mdx", import.meta.url),
-  "utf8",
+const frontmatterOnly = readingDetailsFromSource(
+  "---\ntitle: HIDDEN TITLE\nsummary: HIDDEN SUMMARY\n---\n\nVisible opening.\n",
 );
-const fromFile = await getArticleReadingDetails("gd-vs-ols");
-assert.deepEqual(fromFile, readingDetailsFromSource(article));
-assert.ok(fromFile.summary.startsWith("Gradient descent is a popular method"));
-assert.equal(
-  fromFile.readingMinutes,
-  estimateReadingMinutes(articleProse(article)),
-);
+assert.equal(frontmatterOnly.summary, "Visible opening.");
+
+for (const lang of ["en", "zh"]) {
+  const article = await readFile(
+    new URL(`../content/posts/gd-vs-ols/${lang}.mdx`, import.meta.url),
+    "utf8",
+  );
+  const fromFile = readingDetailsFromSource(article);
+  assert.ok(!articleProse(article).includes("draft:"));
+  assert.equal(
+    fromFile.readingMinutes,
+    estimateReadingMinutes(articleProse(article)),
+  );
+  if (lang === "en") {
+    assert.ok(
+      fromFile.summary.startsWith("Gradient descent is a popular method"),
+    );
+    assert.equal(fromFile.readingMinutes, 3);
+  }
+}
 console.log(
-  `Reading regressions passed: multiline metadata/layout, visible body, mixed-language truncation, word counts, shared article result (${fromFile.readingMinutes} min).`,
+  "Reading regressions passed: multiline metadata/layout, visible body, mixed-language truncation, word counts, YAML front matter, both language versions of the article.",
 );

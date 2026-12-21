@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { createProcessor } from "@mdx-js/mdx";
 import remarkMath from "remark-math";
 
@@ -29,7 +27,7 @@ const blockNodes = new Set([
 ]);
 
 function parseArticle(source: string): ContentNode {
-  // This site uses ESM metadata; also tolerate conventional YAML frontmatter.
+  // Posts carry YAML front matter; pages written as MDX modules use ESM metadata.
   return processor.parse(source.replace(/^---\s*\n[\s\S]*?\n---\s*\n/, ""));
 }
 
@@ -102,16 +100,4 @@ export function readingDetailsFromSource(source: string) {
     readingMinutes: estimateReadingMinutes(prose),
     summary: truncateSummary(opening),
   };
-}
-
-export async function getArticleReadingDetails(slug: string) {
-  if (!/^[a-z0-9-]+$/.test(slug)) {
-    throw new Error(`Invalid article slug: ${slug}`);
-  }
-
-  const source = await fs.readFile(
-    path.join(process.cwd(), "src", "app", "quests", slug, "page.mdx"),
-    "utf8",
-  );
-  return readingDetailsFromSource(source);
 }

@@ -2,12 +2,15 @@
   "name": "shakewin-quest",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types scripts/test-reading.mjs && node scripts/test-wiki.mjs",
+    "test": "node --experimental-strip-types scripts/test-reading.mjs && node scripts/test-wiki.mjs && node --experimental-strip-types scripts/test-posts.mjs",
+    "post:import": "node --experimental-strip-types scripts/post-import.mjs",
+    "post:export": "node --experimental-strip-types scripts/post-export.mjs",
     "sync:wiki": "node scripts/sync-wiki.mjs",
     "sync:contributions": "node scripts/sync-contributions.mjs"
   },
@@ -28,9 +31,11 @@
     "react-markdown": "^10.1.0",
     "rehype-katex": "^7.0.1",
     "rehype-stringify": "^10.0.1",
+    "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
-    "tailwind-merge": "^3.4.0"
+    "tailwind-merge": "^3.4.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -40,7 +45,9 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
+    "remark-stringify": "^11.0.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "unified": "^11.0.5"
   }
 }

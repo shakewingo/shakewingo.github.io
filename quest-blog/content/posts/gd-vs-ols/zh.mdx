@@ -1,0 +1,156 @@
+---
+title: 梯度下降与普通最小二乘法
+date: 2024-12-01
+lang: zh
+slug: gd-vs-ols
+translation: /en/posts/gd-vs-ols/
+tags: [machine-learning, linear-regression, optimization]
+summary: "从两个角度推导线性回归：梯度下降的迭代更新，以及普通最小二乘法的正规方程，并附上推导过程和两种方法各自适用的场景。"
+cover:
+draft: false
+---
+
+## 引言
+梯度下降是机器学习中几乎无处不在的方法。但回到传统数学主导的年代，普通最小二乘法才是求解线性问题的基础。所以我写这篇文章的动机，就是想弄清楚这两种方法的相同点和不同点。
+
+希望读完之后，我们能在理论和实验两方面都有更好的理解。
+
+## 理论
+我在复习[吴恩达的 Machine Learning 课程](https://www.youtube.com/playlist?list=PLLssT5z_DsK-h9vYZkQkYNWcItqhlRJLN)时，发现课程跳过了 OLS 的证明部分，默认我们已经有足够的矩阵知识（真的有吗？哈哈）。所以我想把证明补在这里。
+
+首先介绍一些术语和记号。考虑一个多元线性回归：
+
+$$
+h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) = \theta_0 + \theta_1 x_1^{(i)} + \theta_2 x_2^{(i)}  + ... + \theta_n x_n^{(i)} 
+= \boldsymbol \theta^T \boldsymbol x^{(i)} = {\boldsymbol x^{(i)}}^T \boldsymbol \theta
+$$
+
+其中 $\boldsymbol \theta = \begin{bmatrix} \theta_0 \\ \theta_1 \\ \vdots \\ \theta_n \end{bmatrix}$,
+$\boldsymbol x^{(i)} = \begin{bmatrix} 1 \\ x_1^{(i)} \\ x_2^{(i)} \\ \vdots \\ x_n^{(i)} \end{bmatrix}$,
+$\boldsymbol y = \begin{bmatrix} y_1 \\ y_2 \\ \vdots \\ y_m \end{bmatrix}$
+
+$\boldsymbol y$ 是目标值，$h_{\boldsymbol \theta}(\boldsymbol x^{(i)})$ 是假设函数，$m$ 是训练样本（观测）的数量，$n$ 是特征的数量。例如 $\boldsymbol x^{(i)}$ 是第 $i$ 个训练样本，$x_j^{(i)}$ 是第 $i$ 个训练样本的第 $j$ 个特征值。
+
+给定代价函数：
+
+$$
+J(\boldsymbol \theta) = \frac{1}{2m} \sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i)^2
+$$
+
+目标是估计参数 $\boldsymbol \theta$，使假设函数的代价最小。
+
+
+### 梯度下降
+由于代价函数的图像是一个凸的碗状曲面，我们用 $J$ 与 $\theta_i$ 之间的二维投影来解释算法是如何工作的。
+
+为了到达最低点，算法从较高处的某个 $\theta_i$ 出发，借助学习率和导数（斜率），经过多次迭代逐步走到那里。导数 $\frac{\partial J}{\partial \boldsymbol \theta}$ 和学习率 $\alpha$ 都会影响算法到达谷底的速度。如果 $\alpha$ 太大，还可能导致发散。因此，对特征做归一化并合理地选择 $\alpha$ 就变得很重要。
+
+于是梯度下降的表达式为：
+
+$$
+{\theta}_j := {\theta}_j - \alpha \frac {\partial J(\boldsymbol \theta)} {\partial \theta_j}
+$$
+
+进一步有：
+
+$$
+\frac {\partial J(\boldsymbol \theta)} {\partial \theta_j} 
+= \frac{1}{m} \sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i) \ 
+\frac {\partial h_{\boldsymbol \theta}(\boldsymbol x^{(i)})} {\partial \theta_j}
+= \frac{1}{m} \sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i) \
+\frac {\boldsymbol x^{(i)} \partial {\boldsymbol \theta}^T} {\partial \theta_j} 
+= \frac{1}{m} \sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i) \ \boldsymbol x^{(i)}
+$$
+
+上式对除 $\theta_0$ 以外的参数都成立；对于 $\theta_0$，由于它是常数项，求导的那一部分等于 1。
+
+最后，算法变为（重复直到收敛）：
+
+$$
+{\theta}_0 := {\theta}_0 - \alpha \frac{1}{m} \sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i)
+$$
+
+$$
+\vdots
+$$
+
+$$
+{\theta}_n := {\theta}_n - \alpha \frac{1}{m} \sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i) \ \boldsymbol x^{(i)}
+$$
+
+注意，在梯度下降中，参数 $\theta_0$, $\theta_1$, ..., $\theta_n$ **必须同时更新**。
+
+### 普通最小二乘法
+有 $\sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i)^2 
+= \begin{bmatrix} h_{\boldsymbol \theta}(\boldsymbol x^{(1)}) - y_1 \\ \dots\\ h_{\boldsymbol \theta}(\boldsymbol x^{(m)}) - y_m \end{bmatrix}
+\times \begin{bmatrix} h_{\boldsymbol \theta}(\boldsymbol x^{(1)}) - y_1 \\ \vdots\\ h_{\boldsymbol \theta}(\boldsymbol x^{(m)}) - y_m \end{bmatrix}$ 
+$= \begin{bmatrix} \boldsymbol \theta^T \boldsymbol x^{(1)} - y_1 \\ \dots\\ \boldsymbol \theta^T \boldsymbol x^{(m)} - y_1 \end{bmatrix}
+\times \begin{bmatrix} \boldsymbol \theta^T \boldsymbol x^{(1)} - y_1 \\ \vdots\\ \boldsymbol \theta^T \boldsymbol x^{(m)} - y_m \end{bmatrix}$
+
+又有 $\begin{bmatrix} \boldsymbol \theta^T \boldsymbol x^{(1)} - y_1 \\ \vdots\\ \boldsymbol \theta^T \boldsymbol x^{(m)} - y_m \end{bmatrix}
+=\begin{bmatrix} \boldsymbol \theta^T \boldsymbol x^{(1)} \\ \vdots\\ \boldsymbol \theta^T \boldsymbol x^{(m)} \end{bmatrix} - \boldsymbol y
+=\begin{bmatrix} {\boldsymbol x^{(1)}}^T \boldsymbol \theta \\ \vdots\\ {\boldsymbol x^{(m)}}^T \boldsymbol \theta \end{bmatrix} - \boldsymbol y 
+= \boldsymbol X \boldsymbol \theta - \boldsymbol y$，
+
+其中 $\boldsymbol X = \begin{bmatrix} {\boldsymbol x^{(1)}}^T \\ \vdots\\ {\boldsymbol x^{(m)}}^T \end{bmatrix}
+= \begin{bmatrix} 1 & x_1^{(1)} & x_2^{(1)} & \dots & x_n^{(1)}\\ \vdots\\ 1 & x_1^{(m)} & x_2^{(m)} & \dots & x_n^{(m)}\end{bmatrix}_{m \times (n+1)}$
+
+因此有：
+
+$$
+\sum_{i=1}^m (h_{\boldsymbol \theta}(\boldsymbol x^{(i)}) - y_i)^2 = 
+(\boldsymbol X \boldsymbol \theta - \boldsymbol y)^T (\boldsymbol X \boldsymbol \theta - \boldsymbol y)
+$$
+
+略去 $\frac{1}{2m}$，代价函数可以简化为：
+
+$$
+J(\boldsymbol \theta) = (\boldsymbol X \boldsymbol \theta - \boldsymbol y)^T (\boldsymbol X \boldsymbol \theta - \boldsymbol y)
+$$
+
+$$
+J(\boldsymbol \theta) = ((\boldsymbol X \boldsymbol \theta)^T - {\boldsymbol y}^T) (\boldsymbol X \boldsymbol \theta - \boldsymbol y)
+= {\boldsymbol \theta}^T {\boldsymbol X}^T \boldsymbol X \boldsymbol \theta - 
+(\boldsymbol X \boldsymbol \theta)^T  \boldsymbol y -
+{\boldsymbol y}^T \boldsymbol X \boldsymbol \theta + 
+{\boldsymbol y}^T \boldsymbol y
+$$
+
+注意 $(\boldsymbol X \boldsymbol \theta)^T  \boldsymbol y= {\boldsymbol y}^T \boldsymbol X \boldsymbol \theta$，因为 $\boldsymbol X \boldsymbol \theta$ 和 $\boldsymbol y$ 都是向量且维度相同，所以相乘的顺序不影响结果。
+
+于是：
+
+$$
+J(\boldsymbol \theta) = {\boldsymbol \theta}^T {\boldsymbol X}^T \boldsymbol X \boldsymbol \theta - 
+2 (\boldsymbol X \boldsymbol \theta)^T  \boldsymbol y +
+{\boldsymbol y}^T \boldsymbol y
+$$
+
+因此，要让代价最小，对它求导：
+ 
+$$
+\frac{\partial J}{\partial \boldsymbol \theta}
+= \frac {\partial  ({\boldsymbol \theta}^T {\boldsymbol X}^T \boldsymbol X \boldsymbol \theta - 
+2 (\boldsymbol X \boldsymbol \theta)^T  \boldsymbol y +
+{\boldsymbol y}^T \boldsymbol y)}{\partial \boldsymbol \theta} 
+= \frac {\partial ({\boldsymbol \theta}^T {\boldsymbol X}^T \boldsymbol X \boldsymbol \theta)}{\partial \boldsymbol \theta} - 
+\frac {\partial (2 (\boldsymbol X \boldsymbol \theta)^T  \boldsymbol y)}{\partial \boldsymbol \theta}
+= \frac {({\boldsymbol X}^T \boldsymbol X) \partial ({\boldsymbol \theta}^T \boldsymbol \theta)}{\partial \boldsymbol \theta} - 
+\frac {2 (\boldsymbol X \boldsymbol y) \partial {\boldsymbol \theta}^T }{\partial \boldsymbol \theta} = 0
+$$
+
+其中 $\boldsymbol X$ 和 $\boldsymbol y$ 是常量。
+
+最后得到正规方程：
+
+$$
+\boldsymbol \theta = ({\boldsymbol X}^T {\boldsymbol X})^{-1} {\boldsymbol X}^T \boldsymbol y
+$$
+
+## 相同点与不同点
+
+在大多数情况下，普通最小二乘法和梯度下降都可以用。当数据集较小，或者特征数量相对较少（~$<10^4$）时，优先选择 OLS。但如果特征数量太多，就应该考虑使用梯度下降，因为它算得更快。
+
+* 梯度下降需要选择 $\alpha$ 并进行迭代，而 OLS 不需要
+* OLS 需要计算 $({\boldsymbol X}^T {\boldsymbol X})^{-1}$，在少数情况下这个矩阵不可逆，这时可能需要降维或避免多重共线性
+* 当特征数量很大时，OLS 比梯度下降慢

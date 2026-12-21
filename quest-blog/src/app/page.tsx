@@ -1,7 +1,6 @@
 import GameApp from '@/components/GameApp';
-import { getQuests } from '@/lib/quests';
+import { getPostListings } from '@/lib/posts';
 
 export default async function HomePage() {
-  const quests = await getQuests();
-  return <GameApp quests={quests} />;
+  return <GameApp listings={await getPostListings()} />;
 }

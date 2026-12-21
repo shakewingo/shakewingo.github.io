@@ -1,0 +1,48 @@
+---
+# Copy this file to content/posts/<slug>/<lang>.mdx (lang is zh or en).
+# `npm run post:import` writes the same fields from an Obsidian note.
+title: Post title
+date: 2026-01-01          # YYYY-MM-DD; the same in both languages
+lang: en                  # en or zh; must match the file name
+slug: my-post-slug        # lowercase letters, digits, hyphens; must match the folder name
+translation:              # /zh/posts/my-post-slug/ once the other language exists
+tags: [llm, kaggle]       # the same in both languages
+summary: One or two sentences for the post list, link previews and search results.
+cover:                    # /images/posts/my-post-slug/cover.png; the same in both languages
+draft: true               # true: shown by `npm run dev` only, never published
+---
+
+{/* Start with a section heading: the page already shows the title as its H1. */}
+
+## Introduction
+
+Prose is Markdown. Inline math uses single dollars, $\alpha = 0.01$, and
+display math sits on its own lines:
+
+$$
+\theta_j := \theta_j - \alpha \frac{\partial J(\theta)}{\partial \theta_j}
+$$
+
+Images live in `public/images/posts/<slug>/` and are shared by both languages:
+
+![What the image shows](/images/posts/my-post-slug/figure.png)
+
+<Callout type="tip" title="Callouts">
+
+`<Callout>` needs no import. Types: note, tip, warning, danger. Leave a blank
+line after the opening tag and before the closing one.
+
+</Callout>
+
+{/*
+Interactive or animated pieces are React components. Put the component in
+src/components/posts/, add "use client" at the top of that file if it uses
+state, effects or framer-motion, then import it below the front matter:
+
+import LossSurface from '@/components/posts/LossSurface'
+
+<LossSurface learningRate={0.1} />
+
+On WeChat, Zhihu and X the export replaces it with a placeholder that asks for
+a GIF or video and links back to the blog.
+*/}
