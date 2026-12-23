@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Clock3 } from "lucide-react";
 
-import { formatPostDate, ui } from "@/lib/i18n";
-import { LANG_TAGS, postPath, type Lang } from "@/lib/post-format";
+import PostRow from "@/components/PostRow";
+import { langNames } from "@/lib/i18n";
+import { postCover } from "@/lib/pixel-art";
+import { LANG_TAGS, otherLang, postPath, type Lang } from "@/lib/post-format";
 import type { PostListing } from "@/lib/posts";
 
-/** The post cards for one language. Renders on the server and the client. */
+/** The posts in one language. Renders on the server and the client. */
 export default function PostList({
   lang,
   listing,
@@ -13,59 +14,49 @@ export default function PostList({
   lang: Lang;
   listing: PostListing;
 }) {
-  const text = ui[lang];
+  const count = listing.untranslated.length;
   return (
-    <div className="post-list" lang={LANG_TAGS[lang]}>
-      {listing.posts.map((post, index) => (
+    <div className="post-list">
+      {listing.posts.map((post) => (
         <Link
-          className="post-card"
-          href={`${postPath(lang, post.slug)}#article-top`}
+          className="row row-post"
+          href={postPath(lang, post.slug)}
           key={post.slug}
         >
-          <span className="post-index" aria-hidden="true">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <div className="post-body">
-            <div className="post-meta">
-              <time dateTime={post.date}>
-                {formatPostDate(post.date, lang, true)}
-              </time>
-              <span>·</span>
-              <span>
-                <Clock3 size={13} /> {text.minutes(post.readingMinutes)}
-              </span>
-              {post.draft && <span className="draft-badge">{text.draft}</span>}
-            </div>
-            <h3>{post.title}</h3>
-            <p>{post.summary}</p>
-            <span className="read-link">
-              {text.readArticle} <ArrowRight size={15} />
-            </span>
-          </div>
-          <div className="post-symbol" aria-hidden="true">
-            {post.slug === "gd-vs-ols" ? <span>∇</span> : <BookOpen size={45} />}
-          </div>
+          <PostRow
+            lang={lang}
+            title={post.title}
+            summary={post.summary}
+            date={post.date}
+            readingMinutes={post.readingMinutes}
+            isDraft={post.draft}
+            art={postCover(post.slug)}
+          />
         </Link>
       ))}
       {listing.posts.length === 0 && (
-        <p className="empty-journal">{text.empty}</p>
+        <p className="list-note">No posts in {langNames[lang]} yet.</p>
       )}
-      {listing.untranslated.length > 0 && (
-        <p className="untranslated-posts">
-          {text.untranslated(listing.untranslated.length)}{" "}
-          {listing.untranslated.map((post, index) => (
-            <span key={post.slug}>
-              {index > 0 && " · "}
-              <Link
-                href={postPath(post.lang, post.slug)}
-                lang={LANG_TAGS[post.lang]}
-                hrefLang={LANG_TAGS[post.lang]}
-              >
-                {post.title}
-              </Link>
-            </span>
-          ))}
-        </p>
+      {count > 0 && (
+        <div className="list-note">
+          <p>
+            Only in {langNames[otherLang(lang)]} for now:
+          </p>
+          <ul>
+            {listing.untranslated.map((post) => (
+              <li key={post.slug}>
+                <Link
+                  className="text-link"
+                  href={postPath(post.lang, post.slug)}
+                  lang={LANG_TAGS[post.lang]}
+                  hrefLang={LANG_TAGS[post.lang]}
+                >
+                  {post.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

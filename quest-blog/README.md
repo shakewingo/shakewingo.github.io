@@ -46,15 +46,20 @@ npm run post:export -- <slug> <en|zh>             # -> exports/<slug>/<lang>/{we
 
 Posts are sorted newest first. If `summary` is omitted, the first two prose paragraphs supply the card summary. Reading time is generated from prose at 220 English words or 400 CJK characters per minute (minimum one minute); front matter, code blocks, and math notation are excluded. It is a prose reading estimate, not a promise about time needed to study the equations.
 
+## The Night Side
+
+`/night-side/` holds private writing. The notes stay in the git-ignored `my-blog/far-side/`; `npm run night-side` encrypts them (PBKDF2-SHA-256, AES-256-GCM) into `src/data/night-side.json`, the only file that is committed, and the browser decrypts it after the reader enters the passphrase. A note marked `public: true` becomes an ordinary post instead. See [docs/WRITING.md](docs/WRITING.md) (Chinese).
+
 ## Content and design
 
-- `src/components/GameApp.tsx`: landing page, real career history, projects, and social links.
-- `src/app/globals.css`: the pixel-planet visual system and responsive styles.
+- `src/components/GameApp.tsx`: landing page, real career history, and projects.
+- `src/components/SiteFrame.tsx`: header, footer and the day / night colors.
+- `src/lib/pixel-art.ts`: pixel covers; a post without its own gets one seeded by its slug.
+- `src/app/globals.css`: the pixel-planet visual system: six text sizes (16px minimum), colors, responsive styles.
 - `src/lib/reading.ts`: MDX AST-based summary and reading-time extraction.
 - `src/components/PostLayout.tsx`: the reading page, including the language switch and scrollable formulas.
 - `src/lib/posts.ts`, `src/lib/post-format.ts`: post loading, languages and URLs.
 - `src/app/icon.svg`: a code-native pixel planet favicon.
-- `public/images/rally-video.jpg`: thumbnail from the author's [Rally introduction](https://www.youtube.com/watch?v=ww071PvcVqk&t=28s).
 
 Rally's description was checked against its [public repository](https://github.com/shakewingo/Rally). The video loads from YouTube only after the visitor chooses play; the independent YouTube link is also available. Video focus returns to the play button after closing. Escape closes the inline player while focus is in the parent page (keys inside YouTube's iframe are controlled by YouTube).
 
@@ -66,7 +71,9 @@ The `/garden/` page connects notes from the owner’s LLM wiki. It supports sear
 
 Route A is implemented with a build-time snapshot: **91 notes and 266 relationships** from commit `a12ab41`. Visibility is decided upstream, in the wiki repo. A note is published only when every source it cites is tracked in `sources/registry.json` with scope `core` or `reference`; records with an explicit `publish: false`, or scope `excluded`, `unreviewed`, `project-evidence` or `container`, never reach the site. Notes combining published sources are included, edges survive only when both notes qualify. This site keeps no source list of its own, so its contents cannot drift from the wiki’s rule.
 
-To update from a local checkout of the wiki:
+The wiki's own daily job (`scripts/sync_site.sh` there) commits a new snapshot here when the wiki changes, and that push deploys the site. Edits in a local vault appear once they are pushed to the wiki's `main`.
+
+To update the checked-in snapshot from a local checkout of the wiki:
 
 ```sh
 cd /path/to/llm-wiki && node scripts/export_site.mjs
@@ -77,10 +84,6 @@ npm run build
 
 The export runs in the wiki repo (`scripts/export_site.mjs`) and writes `generated/site/llm-wiki.json`; `sync:wiki` copies that file into `src/data/`. The registry itself is not shipped to the browser — the snapshot carries only structural metadata about which sources are published. Links to published notes work within the site; references to unpublished notes remain plain text within the note’s prose. Yuque/Notion URLs pointing at an unpublished source stop the export. Frontmatter, generated Obsidian blocks, workspace settings, sync reports, and Git history are omitted.
 
-Builds use the checked-in snapshot without credentials or network access to the wiki. Updates require syncing and rebuilding; there is no live connection to Obsidian. GitHub/Yuque/Notion visibility settings are not changed. Source links use their provider’s visibility settings; the registry’s `public` flag (provider-level sharing) is not treated as the owner’s publication authorization — scope and the explicit `publish` veto are.
+Builds use the checked-in snapshot without credentials or network access to the wiki. GitHub/Yuque/Notion visibility settings are not changed. Source links use their provider’s visibility settings; the registry’s `public` flag (provider-level sharing) is not treated as the owner’s publication authorization — scope and the explicit `publish` veto are.
 
 See [implementation and publication notes](docs/knowledge-graph-plan.md).
-
-## Side Quests
-
-The home page's **Side Quests** section lists open-source issues and pull requests from `src/data/contributions.json`. The [profile repository](https://github.com/shakewingo/shakewingo) regenerates that file every Monday at 02:00 UTC; the deploy workflow runs `npm run sync:contributions` before every build and also redeploys every Monday at 03:00 UTC, so the published list follows the profile without commits here. The checked-in snapshot keeps local builds offline; run `npm run sync:contributions` to refresh it.

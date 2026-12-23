@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Orbit } from "lucide-react";
 
 import LanguageSwitch from "@/components/LanguageSwitch";
 import PostList from "@/components/PostList";
-import { ui } from "@/lib/i18n";
+import SiteFrame from "@/components/SiteFrame";
+import { langNames } from "@/lib/i18n";
 import {
   DEFAULT_LANG,
   LANGS,
@@ -33,8 +32,8 @@ export async function generateMetadata({
   };
   for (const each of LANGS) languages[LANG_TAGS[each]] = postListPath(each);
   return {
-    title: ui[lang].listTitle,
-    description: ui[lang].listDescription,
+    title: lang === "en" ? "Quest Log" : `Quest Log in ${langNames[lang]}`,
+    description: "Notes on AI, machine learning and building things.",
     alternates: { canonical: postListPath(lang), languages },
   };
 }
@@ -46,22 +45,16 @@ export default async function PostListPage({ params }: PageProps) {
   const hrefs = { en: postListPath("en"), zh: postListPath("zh") };
 
   return (
-    <div className="planet-blog post-index-page" lang={LANG_TAGS[lang]}>
-      <main className="page-width section">
-        <Link href="/" className="wordmark post-index-home" lang="en">
-          <Orbit size={21} aria-hidden="true" /> Ying Yao
-        </Link>
-        <div className="section-heading">
-          <div>
-            <h1 lang="en">
-              Quest Log<span className="heading-dot">.</span>
-            </h1>
-            <p>{ui[lang].listDescription}</p>
-          </div>
+    <SiteFrame>
+      <main className="section section-first shell" id="main">
+        <div className="section-head">
+          <h1>
+            Quest Log<i>.</i>
+          </h1>
           <LanguageSwitch current={lang} hrefs={hrefs} />
         </div>
         <PostList lang={lang} listing={listings[lang]} />
       </main>
-    </div>
+    </SiteFrame>
   );
 }

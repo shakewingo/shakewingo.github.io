@@ -85,7 +85,7 @@ npm run post:import -- "/path/to/vault/文章.md"
 npm run dev
 ```
 
-打开 `http://localhost:3000/zh/posts/<slug>/`（英文是 `/en/posts/<slug>/`）。草稿只在这里看得到，标题上方有「草稿」标记；正式构建时会跳过。
+打开 `http://localhost:3000/zh/posts/<slug>/`（英文是 `/en/posts/<slug>/`）。草稿只在这里看得到，日期旁边有「Draft」标记；正式构建时会跳过。
 
 注意：仓库是公开的，草稿虽然不会出现在网站上，但推送后在 GitHub 上能看到源文件。
 
@@ -116,7 +116,7 @@ import LossSurface from '@/components/posts/LossSurface'
 
 译文默认是草稿。读一遍、改好之后再把 `draft` 改成 `false`。
 
-如果暂时不翻译也可以先发布：访问另一种语言的网址时，会显示已有的版本，并在顶部提示「这篇文章暂时还没有……版」，不会是 404。
+如果暂时不翻译也可以先发布：访问另一种语言的网址时，会显示已有的版本，并在顶部用英文提示暂时没有这个语言的版本，不会是 404。
 
 ## 5. 检查并发布
 
@@ -209,6 +209,49 @@ npm run post:export -- <slug> en
 - 首页的 Quest Log 第一次打开时按浏览器语言显示，切换后会记住选择。
 - 每个页面都有 canonical 和 hreflang 标签，告诉搜索引擎两个语言版本的对应关系。
 - 双语改版之前的旧网址 `/quests/gd-vs-ols/` 会自动跳转到 `/en/posts/gd-vs-ols/`。GitHub Pages 是静态托管，没有服务器端重定向，所以用的是页面内跳转。
+
+## 私密日记：The Night Side
+
+首页星球下方的「Night side」开关通向 `/night-side/`，日记和随笔加密后放在那里，输入口令才能读。
+
+仓库是公开的，所以明文只留在本机：
+
+| 文件 | 说明 |
+| --- | --- |
+| `my-blog/far-side/*.md` | 日记原文，中英文各一个文件，不进 git |
+| `my-blog/far-side/.passphrase` | 口令，第一行，至少 16 个字符，不进 git |
+| `quest-blog/src/data/night-side.json` | 加密后的内容，提交并发布的只有这个 |
+
+### 写一篇新的
+
+1. 在 `my-blog/far-side/` 里新建笔记，文件名随意，顶部写：
+
+   ```yaml
+   ---
+   title: 标题
+   date: 2026-12-23
+   lang: zh
+   slug: my-entry
+   tags: [diary]
+   summary: 一句话摘要，可以不写
+   public: false
+   ---
+   ```
+
+2. 需要英文版时，在 Claude Code 里运行 `/translate-post night-side/<slug>`。两个版本用同一个 `slug`；只有一种语言也可以，页面会直接显示已有的版本。
+3. 运行 `npm run night-side`，然后提交 `src/data/night-side.json`。
+
+私密笔记目前不支持图片，因为图片文件本身会是公开的。
+
+### 以后公开某一篇
+
+把这篇的 `public` 改成 `true`（中英文两个文件都改），运行 `npm run night-side`。它会从加密内容里移除，变成 `content/posts/<slug>/` 下的普通文章。推送之后就是公开的，改回 `false` 不会撤回已经公开的内容。
+
+### 口令
+
+- 换口令：改 `.passphrase`，再运行 `npm run night-side`。旧的加密文件仍留在 git 历史里，用旧口令还能打开。
+- 忘了口令没有办法找回，只能从原文重新加密。所以原文要另外备份。
+- 外人看不到标题、日期和篇数，但知道有这个页面，也能下载加密文件离线猜口令，所以口令要长且随机。
 
 ## 常见问题
 

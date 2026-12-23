@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - master
-  schedule:
-    # An hour after shakewingo/shakewingo regenerates contributions.json.
-    - cron: "0 3 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -34,10 +31,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-        working-directory: quest-blog
-
-      - name: Refresh contributions snapshot
-        run: npm run sync:contributions
         working-directory: quest-blog
 
       - name: Build static export

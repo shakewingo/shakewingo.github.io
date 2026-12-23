@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -35,6 +41,47 @@ const subscribe = (cb: () => void) => {
 const getSelection = () => window.location.hash.slice(1);
 const serverSelection = () => "";
 
+const LABEL_SIZE = 16;
+const labelSpots = [
+  { dx: 18, dy: 5, anchor: "start", shift: 0 },
+  { dx: -18, dy: 5, anchor: "end", shift: -1 },
+  { dx: 0, dy: 32, anchor: "middle", shift: -0.5 },
+  { dx: 0, dy: -20, anchor: "middle", shift: -0.5 },
+] as const;
+
+/**
+ * Give each label the first spot around its note that is inside the canvas and
+ * clear of the labels before it. A label with no such spot is left out.
+ */
+function placeLabels(
+  notes: { id: string; title: string; x: number; y: number }[],
+  canvas: { width: number; height: number },
+) {
+  const placed: { left: number; right: number; y: number }[] = [];
+  const result = new Map<string, (typeof labelSpots)[number]>();
+  for (const note of notes) {
+    const width = note.title.length * LABEL_SIZE * 0.56;
+    for (const spot of labelSpots) {
+      const left = note.x + spot.dx + spot.shift * width;
+      const right = left + width;
+      const y = note.y + spot.dy;
+      const fits =
+        left > 6 && right < canvas.width - 6 && y > 20 && y < canvas.height - 6;
+      const isClear = placed.every(
+        (other) =>
+          right < other.left - 8 ||
+          left > other.right + 8 ||
+          Math.abs(y - other.y) > LABEL_SIZE * 1.3,
+      );
+      if (!fits || !isClear) continue;
+      placed.push({ left, right, y });
+      result.set(note.id, spot);
+      break;
+    }
+  }
+  return result;
+}
+
 export default function WikiExplorer() {
   const selectedId = useSyncExternalStore(
     subscribe,
@@ -57,6 +104,22 @@ export default function WikiExplorer() {
   const svgRef = useRef<SVGSVGElement>(null);
   const readerRef = useRef<HTMLElement>(null);
   const graphRef = useRef<HTMLElement>(null);
+  // The canvas in screen pixels, so labels stay readable at any size or zoom.
+  const [canvas, setCanvas] = useState({ width: 740, height: 590 });
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setCanvas({ width, height });
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [view]);
+  const scale = Math.min(canvas.width / 1200, canvas.height / 800);
+  const unit = 1 / (scale * viewport.zoom);
+  // A phone has room for the selected note's name only.
+  const isNarrow = scale < 0.45;
   const relationships = selected ? relatedNotes(selected.id) : [];
   const neighbors = new Set(relationships.flatMap((e) => [e.source, e.target]));
   const filtered = useMemo(() => {
@@ -82,6 +145,24 @@ export default function WikiExplorer() {
   const visibleIds = new Set(filtered.map((n) => n.id));
   const visibleEdges = wiki.edges.filter(
     (e) => visibleIds.has(e.source) && visibleIds.has(e.target),
+  );
+  const labels = placeLabels(
+    filtered
+      .filter(
+        (n) =>
+          n.id === selectedId ||
+          (!isNarrow &&
+            (neighbors.has(n.id) || (!selected && n.type === "map"))),
+      )
+      // The selected note gets first pick of the space.
+      .sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId))
+      .map((n) => ({
+        id: n.id,
+        title: n.title,
+        x: ((n.x - 600) * viewport.zoom + viewport.x) * scale + canvas.width / 2,
+        y: ((n.y - 400) * viewport.zoom + viewport.y) * scale + canvas.height / 2,
+      })),
+    canvas,
   );
   function select(id: string) {
     window.location.assign(`#${id}`);
@@ -208,7 +289,7 @@ export default function WikiExplorer() {
               <div className="wiki-empty">
                 <h2>No matching notes</h2>
                 <p>Try another search or reset the filters.</p>
-                <button className="button primary" onClick={reset}>
+                <button className="button" onClick={reset}>
                   Reset filters
                 </button>
               </div>
@@ -295,8 +376,7 @@ export default function WikiExplorer() {
                     {filtered.map((n) => {
                       const active = n.id === selectedId;
                       const near = neighbors.has(n.id);
-                      const showLabel =
-                        active || near || (!selected && n.type === "map");
+                      const label = labels.get(n.id);
                       return (
                         <g
                           data-node={n.id}
@@ -338,15 +418,16 @@ export default function WikiExplorer() {
                             r={n.type === "map" ? 10 : 7}
                             fill={noteColors[n.type]}
                           />
-                          {showLabel && (
+                          {label && (
                             <text
-                              x={n.x + 14}
-                              y={n.y + 4}
+                              x={n.x + label.dx * unit}
+                              y={n.y + label.dy * unit}
+                              textAnchor={label.anchor}
                               fill={active ? "#fff" : "#d1d7df"}
-                              fontSize="13"
+                              fontSize={LABEL_SIZE * unit}
                               paintOrder="stroke"
                               stroke="#111722"
-                              strokeWidth="4"
+                              strokeWidth={5 * unit}
                               strokeLinejoin="round"
                             >
                               {n.title}
