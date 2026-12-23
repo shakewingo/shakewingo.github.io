@@ -8,11 +8,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types scripts/test-reading.mjs && node scripts/test-wiki.mjs && node --experimental-strip-types scripts/test-posts.mjs",
+    "test": "node --experimental-strip-types scripts/test-reading.mjs && node scripts/test-wiki.mjs && node --experimental-strip-types scripts/test-posts.mjs && node --experimental-strip-types scripts/test-night-side.mjs",
     "post:import": "node --experimental-strip-types scripts/post-import.mjs",
     "post:export": "node --experimental-strip-types scripts/post-export.mjs",
-    "sync:wiki": "node scripts/sync-wiki.mjs",
-    "sync:contributions": "node scripts/sync-contributions.mjs"
+    "night-side": "node --experimental-strip-types scripts/night-side.mjs",
+    "sync:wiki": "node scripts/sync-wiki.mjs"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

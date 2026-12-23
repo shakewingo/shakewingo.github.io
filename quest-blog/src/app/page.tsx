@@ -1,6 +1,6 @@
-import GameApp from '@/components/GameApp';
-import { getPostListings } from '@/lib/posts';
+import GameApp from "@/components/GameApp";
+import { getHomeProps } from "@/lib/home";
 
 export default async function HomePage() {
-  return <GameApp listings={await getPostListings()} />;
+  return <GameApp {...await getHomeProps()} />;
 }

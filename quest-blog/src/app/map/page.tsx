@@ -1,5 +1,5 @@
 import GameApp from "@/components/GameApp";
-import { getPostListings } from "@/lib/posts";
+import { getHomeProps } from "@/lib/home";
 
 export const metadata = {
   title: "Explore",
@@ -7,5 +7,5 @@ export const metadata = {
 };
 
 export default async function MapPage() {
-  return <GameApp listings={await getPostListings()} />;
+  return <GameApp {...await getHomeProps()} />;
 }

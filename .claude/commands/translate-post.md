@@ -11,6 +11,16 @@ argument is the slug. The second, if given, is the language to translate
 source; if both exist, stop and ask which one to refresh, because the target
 would be overwritten.
 
+### Private notes
+
+An argument of the form `night-side/<slug>` means a private note. Its versions are
+the `.md` files in `my-blog/far-side/` of the main checkout whose front matter
+has that `slug`. Write the translation next to the source, named after its
+title. Keep `translation` empty and copy `public` from the source; there is no
+`draft` field. Never write the text, title or slug anywhere outside that
+folder, including the glossary, and do not run a translation service. When
+done, run `npm run night-side` instead of `npm test`.
+
 ## Before writing
 
 1. Read the source post in full.

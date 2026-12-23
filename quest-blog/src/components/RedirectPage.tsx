@@ -12,7 +12,7 @@ export default function RedirectPage({ to }: { to: string }) {
     <main className="flex min-h-screen items-center justify-center px-6 text-center">
       <meta httpEquiv="refresh" content={`1; url=${to}`} />
       <RedirectNow to={to} />
-      <p className="font-mono text-sm text-[#a2a9b5]">
+      <p className="text-[#b6bdc8]">
         This page has moved to{" "}
         <Link href={to} className="text-[#c1e591] underline">
           {to}

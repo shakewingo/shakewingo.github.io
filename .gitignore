@@ -8,3 +8,6 @@ _site
 Gemfile
 Gemfile.lock
 node_modules
+
+# Private Obsidian vault. This repository is public.
+/my-blog/
